@@ -31,6 +31,7 @@ There is no formal test suite. `scripts/test_local.py` is the primary local vali
 
 ```
 GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b   # optional; any current Groq model
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
@@ -103,7 +104,7 @@ Dependencies are packaged in `layer/python/`. The zip structure must be `python/
 
 ### LLM
 
-Groq `llama-3.3-70b-versatile` with `temperature=0, max_tokens=1200`. The `_call_llm()` function retries up to 4 times on rate limit errors (30/60/90/120s waits) — Groq free tier is 12,000 TPM, and 5+ agents can exceed that. Log events are capped at 25 before sending to the LLM.
+Groq model from `GROQ_MODEL` (default `openai/gpt-oss-120b`, low reasoning effort) with `temperature=0, max_tokens=LLM_MAX_TOKENS` (default 2048). The `_call_llm()` function retries up to 4 times on rate limit errors (30/60/90/120s waits) — Groq free tier is 12,000 TPM, and 5+ agents can exceed that. Log events are capped at 25 before sending to the LLM.
 
 ### Victim App (`victim_app/handler.py`)
 

@@ -89,6 +89,7 @@ Uses hardcoded mock CloudWatch data so you can develop and test the full agent g
 
 ```
 GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b   # optional; any current Groq model
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
@@ -153,7 +154,7 @@ Set `FAIL_RATE` (0.0–1.0) to control how often invocations fail.
 
 ## LLM
 
-Uses Groq `llama-3.3-70b-versatile` (`temperature=0`, `max_tokens=1200`). The `_call_llm()` helper retries up to 4 times on rate-limit errors (Groq free tier: 12,000 TPM).
+Uses Groq `openai/gpt-oss-120b` by default (`temperature=0`, `max_tokens=2048`, low reasoning effort). Set `GROQ_MODEL` in `.env` to use another model. (The original `llama-3.3-70b-versatile` was retired by Groq on Aug 16, 2026.) The `_call_llm()` helper retries up to 4 times on rate-limit errors (Groq free tier: 12,000 TPM).
 
 ---
 
