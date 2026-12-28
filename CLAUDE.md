@@ -23,7 +23,7 @@ python scripts/trigger_test.py
 python scripts/check_aws.py
 ```
 
-There is no formal test suite. `scripts/test_local.py` is the primary local validation path.
+Tests: `pip install -r requirements-dev.txt && pytest`. They use a fake LLM (tests/conftest.py) and moto's in-memory AWS, so they need no Groq key or AWS account. `scripts/test_local.py` runs the graph interactively against the real Groq API.
 
 ---
 

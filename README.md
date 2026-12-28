@@ -71,6 +71,15 @@ python scripts/test_local.py
 
 Uses hardcoded mock CloudWatch data so you can develop and test the full agent graph offline.
 
+### Run the tests (no AWS, no Groq key)
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests swap Groq for a fake LLM with canned answers and use [moto](https://github.com/getmoto/moto) as an in-memory AWS, so they cover the whole path: alarm event → agents → pause for approval (state in DynamoDB) → approve or decline through the API → report in S3.
+
 ---
 
 ## Scripts
@@ -113,7 +122,6 @@ sentinel-ai/
 ├── agents/
 │   ├── graph.py          # LangGraph graph: all nodes + supervisor
 │   ├── checkpointer.py   # DynamoDB checkpointer setup
-│   └── state.py          # IncidentState TypedDict
 ├── api/
 │   └── main.py           # FastAPI approval API (deployed via Lambda + API Gateway)
 ├── tools/
@@ -122,6 +130,7 @@ sentinel-ai/
 │   └── persistence.py        # S3 report upload + DynamoDB incident record
 ├── victim_app/
 │   └── handler.py        # Dummy Lambda that fails at a configurable rate
+├── tests/                # pytest suite: fake LLM + fake AWS (moto)
 ├── scripts/
 │   ├── setup.py          # One-command setup wizard
 │   ├── deploy.py         # Deploy all AWS resources
@@ -129,6 +138,7 @@ sentinel-ai/
 │   ├── trigger_test.py   # Fire the alarm
 │   └── check_aws.py      # Verify AWS resources
 ├── lambda_handler.py     # Entry point for the main SentinelAI Lambda
+├── state.py              # IncidentState TypedDict
 ├── config.py             # Centralised env var loading
 ├── requirements.txt      # Local dev dependencies
 └── requirements-lambda.txt # Lambda layer dependencies
