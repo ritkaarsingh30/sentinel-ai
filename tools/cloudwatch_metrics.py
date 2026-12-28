@@ -64,7 +64,8 @@ def get_metric_datapoints(
     response = client.get_metric_statistics(
         Namespace=namespace,
         MetricName=metric_name,
-        Dimensions=[{"Name": "FunctionName", "Value": log_group.lstrip("/")}],
+        # log_group is "/aws/lambda/<function-name>"; CloudWatch wants just the name.
+        Dimensions=[{"Name": "FunctionName", "Value": log_group.split("/")[-1]}],
         StartTime=start,
         EndTime=end,
         Period=60,

@@ -1,6 +1,10 @@
 """
+Usage:
+  python scripts/trigger_test.py                 # keep the current failure mode
+  python scripts/trigger_test.py --mode memory_leak
+
 Triggers the full end-to-end pipeline by:
-  1. Enabling FAIL_RATE=0.9 on victim-app-prod
+  1. Enabling FAIL_RATE=0.9 on victim-app-prod (and FAILURE_MODE if --mode is given)
   2. Invoking it 25 times (≈22 errors) to trip the CloudWatch alarm
   3. Polling until the alarm state becomes ALARM
   4. Re-disabling the victim app (FAIL_RATE=0.0)
@@ -9,6 +13,7 @@ The alarm → EventBridge → SQS → SentinelAI Lambda chain fires automaticall
 Watch the SentinelAI Lambda logs in CloudWatch to see the agents running.
 """
 
+import argparse
 import sys
 import os
 import time
@@ -33,15 +38,21 @@ def mk(service):
     )
 
 
-def set_fail_rate(rate: float):
+def set_fail_rate(rate: float, mode: str | None = None):
     lam = mk("lambda")
+    # update_function_configuration REPLACES all env vars, so read the current
+    # ones first and change only what we mean to. Otherwise FAILURE_MODE is wiped.
+    current = lam.get_function_configuration(FunctionName=VICTIM_NAME)
+    env = current.get("Environment", {}).get("Variables", {})
+    env["FAIL_RATE"] = str(rate)
+    if mode:
+        env["FAILURE_MODE"] = mode
     lam.update_function_configuration(
         FunctionName=VICTIM_NAME,
-        Environment={"Variables": {"FAIL_RATE": str(rate)}},
+        Environment={"Variables": env},
     )
-    # Brief wait for config update to propagate
-    time.sleep(3)
-    print(f"  Victim FAIL_RATE set to {rate}")
+    lam.get_waiter("function_updated_v2").wait(FunctionName=VICTIM_NAME)
+    print(f"  Victim FAIL_RATE set to {rate}, FAILURE_MODE={env.get('FAILURE_MODE', 'random')}")
 
 
 def invoke_once(_):
@@ -85,13 +96,21 @@ def wait_for_alarm():
     return False
 
 
+FAILURE_MODES = ["random", "sql_error", "memory_leak", "timeout_cascade", "dependency_failure"]
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Fire the CloudWatch alarm end to end.")
+    parser.add_argument("--mode", choices=FAILURE_MODES, default=None,
+                        help="Kind of failure the victim app throws (default: keep current)")
+    args = parser.parse_args()
+
     print("\n" + "=" * 50)
     print("  SentinelAI — Trigger End-to-End Test")
     print("=" * 50)
 
     try:
-        set_fail_rate(0.9)
+        set_fail_rate(0.9, args.mode)
         errors = fire_victim()
 
         if errors <= 5:

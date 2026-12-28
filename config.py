@@ -4,7 +4,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-MODEL_NAME = "llama-3.3-70b-versatile"
+# Groq retired llama-3.3-70b-versatile on Aug 16, 2026. Set GROQ_MODEL in .env
+# to switch models without touching code (see console.groq.com/docs/models).
+MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+# Reasoning models like gpt-oss count their "thinking" tokens toward this limit,
+# so it is higher than the 1200 the old Llama model needed.
+LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 
 # Lambda sets AWS_DEFAULT_REGION automatically; local dev uses AWS_REGION from .env
 AWS_REGION = os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION", "us-east-1")

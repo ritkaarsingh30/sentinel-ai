@@ -248,6 +248,7 @@ def _lambda_env_vars() -> dict:
     """Env vars for the SentinelAI Lambda — no AWS credentials (execution role handles that)."""
     return {
         "GROQ_API_KEY":                config.GROQ_API_KEY or "",
+        "GROQ_MODEL":                  config.MODEL_NAME,
         "SQS_QUEUE_URL":               config.SQS_QUEUE_URL or "",
         "DYNAMODB_CHECKPOINT_TABLE":   config.DYNAMODB_CHECKPOINT_TABLE,
         "DYNAMODB_CHECKPOINT_WRITES_TABLE": config.DYNAMODB_CHECKPOINT_WRITES_TABLE,
@@ -559,6 +560,7 @@ def _zip_api_code() -> bytes:
 def _api_env_vars() -> dict:
     return {
         "GROQ_API_KEY":                    config.GROQ_API_KEY or "",
+        "GROQ_MODEL":                      config.MODEL_NAME,
         "DYNAMODB_CHECKPOINT_TABLE":       config.DYNAMODB_CHECKPOINT_TABLE,
         "DYNAMODB_CHECKPOINT_WRITES_TABLE": config.DYNAMODB_CHECKPOINT_WRITES_TABLE,
         "DYNAMODB_INCIDENTS_TABLE":        config.DYNAMODB_INCIDENTS_TABLE,

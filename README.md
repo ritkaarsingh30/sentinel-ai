@@ -71,6 +71,15 @@ python scripts/test_local.py
 
 Uses hardcoded mock CloudWatch data so you can develop and test the full agent graph offline.
 
+### Run the tests (no AWS, no Groq key)
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests swap Groq for a fake LLM with canned answers and use [moto](https://github.com/getmoto/moto) as an in-memory AWS, so they cover the whole path: alarm event → agents → pause for approval (state in DynamoDB) → approve or decline through the API → report in S3.
+
 ---
 
 ## Scripts
@@ -80,7 +89,7 @@ Uses hardcoded mock CloudWatch data so you can develop and test the full agent g
 | `scripts/setup.py` | One-command setup: creates S3, SQS, SNS, writes `.env`, deploys |
 | `scripts/deploy.py` | Deploy / update all AWS resources (idempotent) |
 | `scripts/test_local.py` | Run the full agent graph locally with mock data |
-| `scripts/trigger_test.py` | Invoke the victim Lambda to fire a CloudWatch alarm |
+| `scripts/trigger_test.py` | Invoke the victim Lambda to fire a CloudWatch alarm (`--mode` picks the failure type) |
 | `scripts/check_aws.py` | Verify all AWS resources exist and are configured correctly |
 
 ---
@@ -89,6 +98,7 @@ Uses hardcoded mock CloudWatch data so you can develop and test the full agent g
 
 ```
 GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b   # optional; any current Groq model
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
@@ -112,7 +122,6 @@ sentinel-ai/
 ├── agents/
 │   ├── graph.py          # LangGraph graph: all nodes + supervisor
 │   ├── checkpointer.py   # DynamoDB checkpointer setup
-│   └── state.py          # IncidentState TypedDict
 ├── api/
 │   └── main.py           # FastAPI approval API (deployed via Lambda + API Gateway)
 ├── tools/
@@ -121,6 +130,7 @@ sentinel-ai/
 │   └── persistence.py        # S3 report upload + DynamoDB incident record
 ├── victim_app/
 │   └── handler.py        # Dummy Lambda that fails at a configurable rate
+├── tests/                # pytest suite: fake LLM + fake AWS (moto)
 ├── scripts/
 │   ├── setup.py          # One-command setup wizard
 │   ├── deploy.py         # Deploy all AWS resources
@@ -128,6 +138,7 @@ sentinel-ai/
 │   ├── trigger_test.py   # Fire the alarm
 │   └── check_aws.py      # Verify AWS resources
 ├── lambda_handler.py     # Entry point for the main SentinelAI Lambda
+├── state.py              # IncidentState TypedDict
 ├── config.py             # Centralised env var loading
 ├── requirements.txt      # Local dev dependencies
 └── requirements-lambda.txt # Lambda layer dependencies
@@ -153,7 +164,7 @@ Set `FAIL_RATE` (0.0–1.0) to control how often invocations fail.
 
 ## LLM
 
-Uses Groq `llama-3.3-70b-versatile` (`temperature=0`, `max_tokens=1200`). The `_call_llm()` helper retries up to 4 times on rate-limit errors (Groq free tier: 12,000 TPM).
+Uses Groq `openai/gpt-oss-120b` by default (`temperature=0`, `max_tokens=2048`, low reasoning effort). Set `GROQ_MODEL` in `.env` to use another model. (The original `llama-3.3-70b-versatile` was retired by Groq on Aug 16, 2026.) The `_call_llm()` helper retries up to 4 times on rate-limit errors (Groq free tier: 12,000 TPM).
 
 ---
 

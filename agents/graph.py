@@ -28,11 +28,18 @@ from tools.persistence import save_report_to_s3, record_incident
 # LLM
 # ---------------------------------------------------------------------------
 
+_llm_extra = {}
+if config.MODEL_NAME.startswith("openai/gpt-oss"):
+    # gpt-oss thinks before it answers. "low" keeps each call quick and
+    # inside Groq's free-tier token limits; our prompts don't need deep reasoning.
+    _llm_extra["reasoning_effort"] = "low"
+
 _llm = ChatGroq(
     model=config.MODEL_NAME,
     api_key=config.GROQ_API_KEY,
     temperature=0,
-    max_tokens=1200,
+    max_tokens=config.LLM_MAX_TOKENS,
+    **_llm_extra,
 )
 
 
@@ -43,15 +50,24 @@ def _call_llm(system_prompt: str, user_content: str) -> str:
     ]
     for attempt in range(4):
         try:
-            return _llm.invoke(messages).content.strip()
+            answer = _llm.invoke(messages).content.strip()
         except Exception as e:
             err = str(e)
+            if "decommissioned" in err or "model_not_found" in err:
+                raise RuntimeError(
+                    f"Groq no longer serves '{config.MODEL_NAME}'. "
+                    "Set GROQ_MODEL in .env to a current model."
+                ) from e
             if "rate_limit" in err or "413" in err or "429" in err:
                 wait = 30 * (attempt + 1)
                 print(f"[Rate limit] Waiting {wait}s (attempt {attempt + 1}/4)")
                 time.sleep(wait)
-            else:
-                raise
+                continue
+            raise
+        if not answer:
+            # A reasoning model can spend all of max_tokens thinking and return nothing.
+            raise RuntimeError("LLM returned an empty answer; try raising LLM_MAX_TOKENS.")
+        return answer
     raise RuntimeError("LLM call failed after 4 rate-limit retries")
 
 
