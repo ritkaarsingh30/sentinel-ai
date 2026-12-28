@@ -80,7 +80,7 @@ Uses hardcoded mock CloudWatch data so you can develop and test the full agent g
 | `scripts/setup.py` | One-command setup: creates S3, SQS, SNS, writes `.env`, deploys |
 | `scripts/deploy.py` | Deploy / update all AWS resources (idempotent) |
 | `scripts/test_local.py` | Run the full agent graph locally with mock data |
-| `scripts/trigger_test.py` | Invoke the victim Lambda to fire a CloudWatch alarm |
+| `scripts/trigger_test.py` | Invoke the victim Lambda to fire a CloudWatch alarm (`--mode` picks the failure type) |
 | `scripts/check_aws.py` | Verify all AWS resources exist and are configured correctly |
 
 ---
